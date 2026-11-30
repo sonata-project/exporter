@@ -276,8 +276,9 @@ final class SitemapWriter implements WriterInterface
     {
         $images = '';
 
+        // A URL may only have 1000 images, keep the first ones
         if (\count($data['images']) > 1000) {
-            $data['images'] = array_splice($data['images'], 1000);
+            $data['images'] = \array_slice($data['images'], 0, 1000);
         }
 
         $builder = [

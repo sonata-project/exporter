@@ -208,6 +208,31 @@ final class SitemapWriterTest extends TestCase
         static::assertCount(1, iterator_to_array($file2Children));
     }
 
+    public function testOnlyTheFirstThousandImagesOfAnUrlAreWritten(): void
+    {
+        $images = [];
+        for ($i = 1; $i <= 1001; ++$i) {
+            $images[] = ['url' => \sprintf('https://sonata-project.org/image-%d.jpg', $i)];
+        }
+
+        $writer = new SitemapWriter($this->folder, '', ['image'], false);
+        $writer->open();
+        $writer->write([
+            'url' => 'https://sonata-project.org/bundle/',
+            'type' => 'image',
+            'images' => $images,
+        ]);
+        $writer->close();
+
+        $generatedFile = file_get_contents($this->folder.'/sitemap_00001.xml');
+        static::assertIsString($generatedFile);
+
+        static::assertSame(1000, substr_count($generatedFile, '<image:image>'));
+        static::assertStringContainsString('<image:loc>https://sonata-project.org/image-1.jpg</image:loc>', $generatedFile);
+        static::assertStringContainsString('<image:loc>https://sonata-project.org/image-1000.jpg</image:loc>', $generatedFile);
+        static::assertStringNotContainsString('image-1001.jpg', $generatedFile);
+    }
+
     /**
      * @return string[]
      */
