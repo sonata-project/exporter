@@ -96,4 +96,25 @@ final class ExporterTest extends TestCase
         yield ['csv', 'foo.csv', 'text/csv', '#foo#'];
         yield ['made-up', 'foo.made-up', 'application/made-up', '##'];
     }
+
+    #[DataProvider('provideContentDispositionCases')]
+    public function testContentDisposition(string $filename, string $expected): void
+    {
+        $exporter = new Exporter([new CsvWriter('php://output')]);
+
+        $response = $exporter->getResponse('csv', $filename, new \ArrayIterator([]));
+
+        static::assertSame($expected, $response->headers->get('Content-Disposition'));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideContentDispositionCases(): iterable
+    {
+        yield 'ascii' => ['export_2026-01-01.csv', 'attachment; filename="export_2026-01-01.csv"'];
+        yield 'non-ascii' => ['Bestellübersicht.csv', "attachment; filename=Bestell__bersicht.csv; filename*=utf-8''Bestell%C3%BCbersicht.csv"];
+        yield 'quote' => ['the "best" export.csv', "attachment; filename=\"the _best_ export.csv\"; filename*=utf-8''the%20%22best%22%20export.csv"];
+        yield 'path' => ['../export.csv', 'attachment; filename=".._export.csv"'];
+    }
 }

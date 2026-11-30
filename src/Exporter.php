@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sonata\Exporter;
 
 use Sonata\Exporter\Writer\TypedWriterInterface;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -27,7 +28,8 @@ final class Exporter implements ExporterInterface
     private array $writers;
 
     /**
-     * @param array<TypedWriterInterface> $writers an array of allowed typed writers, indexed by format name
+     * @param array<TypedWriterInterface> $writers the allowed writers, the keys are ignored:
+     *                                             the format comes from TypedWriterInterface::getFormat()
      */
     public function __construct(array $writers = [])
     {
@@ -60,7 +62,7 @@ final class Exporter implements ExporterInterface
         };
 
         $headers = [
-            'Content-Disposition' => \sprintf('attachment; filename="%s"', $filename),
+            'Content-Disposition' => self::contentDisposition($filename),
         ];
 
         $headers['Content-Type'] = $writer->getDefaultMimeType();
@@ -80,11 +82,29 @@ final class Exporter implements ExporterInterface
 
     /**
      * The main benefit of this method is the type hinting.
+     * A writer replaces a previously added writer of the same format.
      *
      * @param TypedWriterInterface $writer a possible writer for exporting data
      */
     public function addWriter(TypedWriterInterface $writer): void
     {
         $this->writers[$writer->getFormat()] = $writer;
+    }
+
+    /**
+     * Keeps the simple header for ASCII file names and adds an UTF-8 file name (RFC 6266)
+     * for names with other characters, quotes or percent signs.
+     */
+    private static function contentDisposition(string $filename): string
+    {
+        // a file name can not contain a path
+        $filename = str_replace(['/', '\\'], '_', $filename);
+        $fallback = preg_replace('/[^\x20-\x7e]|["%]/', '_', $filename) ?? '';
+
+        if ($fallback === $filename) {
+            return \sprintf('attachment; filename="%s"', $filename);
+        }
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename, $fallback);
     }
 }
