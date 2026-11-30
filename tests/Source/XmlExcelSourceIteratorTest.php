@@ -93,6 +93,45 @@ final class XmlExcelSourceIteratorTest extends TestCase
         static::assertSame(4, $i);
     }
 
+    public function testIndentedFile(): void
+    {
+        file_put_contents($this->filename, <<<'XML'
+            <?xml version="1.0"?>
+            <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+             <Worksheet ss:Name="Sheet 1">
+              <Table>
+               <Row>
+                <Cell><Data ss:Type="String">sku</Data></Cell>
+                <Cell>
+                 <Data ss:Type="String">name</Data>
+                </Cell>
+               </Row>
+               <Row>
+                <Cell><Data ss:Type="Number">123</Data></Cell>
+                <Cell>
+                 <Data ss:Type="String">Product</Data>
+                </Cell>
+               </Row>
+              </Table>
+             </Worksheet>
+            </Workbook>
+            XML);
+
+        static::assertSame([
+            ['sku' => '123', 'name' => 'Product'],
+        ], iterator_to_array(new XmlExcelSourceIterator($this->filename), false));
+    }
+
+    public function testEntitiesAreDecodedOnce(): void
+    {
+        file_put_contents($this->filename, '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet><Table><Row><Cell><Data>value</Data></Cell></Row><Row><Cell><Data>AT&amp;amp;T</Data></Cell></Row><Row><Cell><Data>5 &amp;lt; 6</Data></Cell></Row></Table></Worksheet></Workbook>');
+
+        static::assertSame([
+            ['value' => 'AT&amp;T'],
+            ['value' => '5 &lt; 6'],
+        ], iterator_to_array(new XmlExcelSourceIterator($this->filename), false));
+    }
+
     public function testRewind(): void
     {
         $iterator = new XmlExcelSourceIterator($this->filename);
