@@ -156,6 +156,27 @@ final class GsaFeedWriterTest extends TestCase
         static::assertLessThan(GsaFeedWriter::LIMIT_SIZE, $info['size']);
     }
 
+    public function testValuesAreEscaped(): void
+    {
+        $writer = new GsaFeedWriter($this->folder, $this->dtd, 'news & blog', $this->feedtype);
+        $writer->open();
+        $writer->write([
+            'url' => 'https://sonata-project.org/search?q=export&page=2',
+            'mime_type' => 'text/html',
+            'action' => 'add',
+        ]);
+        $writer->close();
+
+        $generatedFile = file_get_contents($this->folder.'/feed_00001.xml');
+        static::assertIsString($generatedFile);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($generatedFile);
+
+        static::assertSame('news & blog', (string) $xml->header->datasource);
+        static::assertSame('https://sonata-project.org/search?q=export&page=2', (string) $xml->group->record['url']);
+    }
+
     /**
      * Gets an array of files of the main folder.
      *

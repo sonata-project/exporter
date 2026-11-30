@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Sonata\Exporter\Writer;
 
+use Sonata\Exporter\Exception\InvalidDataFormatException;
+
 /**
  * Generates a sitemap site from.
  */
@@ -260,10 +262,10 @@ final class SitemapWriter implements WriterInterface
     {
         return \sprintf(
             '    <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>'."\n",
-            $data['url'],
+            self::escape($data['url']),
             (new \DateTime($data['lastmod']))->format('Y-m-d'),
-            $data['changefreq'],
-            $data['priority']
+            self::escape($data['changefreq']),
+            self::escape($data['priority'])
         );
     }
 
@@ -289,13 +291,13 @@ final class SitemapWriter implements WriterInterface
             $images .= '<image:image>';
 
             foreach ($image as $key => $element) {
-                $images .= \sprintf('<image:%1$s>%2$s</image:%1$s>', $builder[$key] ?? $key, $element);
+                $images .= \sprintf('<image:%1$s>%2$s</image:%1$s>', $builder[$key] ?? $key, self::escape($element));
             }
 
             $images .= '</image:image>';
         }
 
-        return \sprintf('    <url><loc>%s</loc>%s</url>'."\n", $data['url'], $images);
+        return \sprintf('    <url><loc>%s</loc>%s</url>'."\n", self::escape($data['url']), $images);
     }
 
     /**
@@ -311,10 +313,10 @@ final class SitemapWriter implements WriterInterface
         ];
 
         foreach ($data['video'] as $key => $video) {
-            $videos .= \sprintf('<video:%1$s>%2$s</video:%1$s>', $builder[$key] ?? $key, $video);
+            $videos .= \sprintf('<video:%1$s>%2$s</video:%1$s>', $builder[$key] ?? $key, self::escape($video));
         }
 
-        return \sprintf('    <url><loc>%s</loc><video:video>%s</video:video></url>'."\n", $data['url'], $videos);
+        return \sprintf('    <url><loc>%s</loc><video:video>%s</video:video></url>'."\n", self::escape($data['url']), $videos);
     }
 
     /**
@@ -333,6 +335,22 @@ final class SitemapWriter implements WriterInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Escapes a value for the content of an XML element, e.g. the "&" of a query string.
+     */
+    private static function escape(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        if (!\is_scalar($value) && !$value instanceof \Stringable) {
+            throw new InvalidDataFormatException(\sprintf('A sitemap value must be a scalar, %s given.', get_debug_type($value)));
+        }
+
+        return htmlspecialchars((string) $value, \ENT_XML1 | \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private function closeSitemap(): void
