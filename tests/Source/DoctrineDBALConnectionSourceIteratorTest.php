@@ -34,6 +34,20 @@ final class DoctrineDBALConnectionSourceIteratorTest extends TestCase
         $iterator = new DoctrineDBALConnectionSourceIterator($connection, 'SELECT :param AS foo', ['param' => '1']);
         $iterator->rewind();
 
-        static::assertSame([2 => ['foo' => '1']], iterator_to_array($iterator));
+        static::assertSame([0 => ['foo' => '1']], iterator_to_array($iterator));
+    }
+
+    public function testKeysStartAtZeroForEveryIteration(): void
+    {
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => ':memory:']);
+        $connection->executeStatement('CREATE TABLE item (id INTEGER)');
+        $connection->executeStatement('INSERT INTO item (id) VALUES (1), (2)');
+
+        $iterator = new DoctrineDBALConnectionSourceIterator($connection, 'SELECT id FROM item ORDER BY id');
+
+        $expected = [0 => ['id' => 1], 1 => ['id' => 2]];
+
+        static::assertSame($expected, iterator_to_array($iterator));
+        static::assertSame($expected, iterator_to_array($iterator));
     }
 }
