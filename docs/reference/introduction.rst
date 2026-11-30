@@ -10,6 +10,10 @@ Usage
 
 .. code-block:: php
 
+    use Sonata\Exporter\Handler;
+    use Sonata\Exporter\Source\ArraySourceIterator;
+    use Sonata\Exporter\Writer\JsonWriter;
+
     // This can be any instance of \Iterator
     $source = new ArraySourceIterator([/* your data */]);
 

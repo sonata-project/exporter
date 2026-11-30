@@ -85,8 +85,12 @@ Adding a custom writer to the list
 
 If you want to add a custom writer to the list of writers supported by the exporter,
 you simply need to tag your service,
-which must implement ``Exporter\Writer\TypedWriterInterface``,
+which must implement ``Sonata\Exporter\Writer\TypedWriterInterface``,
 with the ``sonata.exporter.writer`` tag.
+
+The format of a writer comes from its ``getFormat()`` method. If your writer has the same format
+as one of the default writers, remove that format from the default writers (see below),
+otherwise only one of them is used.
 
 Configuring the default writers
 -------------------------------
