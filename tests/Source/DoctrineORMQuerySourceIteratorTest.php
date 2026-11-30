@@ -85,9 +85,44 @@ final class DoctrineORMQuerySourceIteratorTest extends TestCase
         $batchSize = 2;
         $iterator = new DoctrineORMQuerySourceIterator($query, ['id'], 'r', $batchSize);
 
+        // start with an empty unit of work, setUp() left the created objects in it
+        $this->em->clear();
+
         foreach ($iterator as $i => $item) {
-            static::assertSame(0 === $i % $batchSize ? 0 : $i, $this->em->getUnitOfWork()->size());
+            static::assertSame($i > 0 && 0 === $i % $batchSize ? 0 : $i + 1, $this->em->getUnitOfWork()->size());
         }
+    }
+
+    public function testSmallExportDoesNotClearTheEntityManager(): void
+    {
+        $managed = $this->em->find(Entity::class, 1);
+        static::assertNotNull($managed);
+        $pending = new Entity();
+        $this->em->persist($pending);
+
+        $query = $this->em->createQuery('SELECT e FROM '.Entity::class.' e');
+        iterator_to_array(new DoctrineORMQuerySourceIterator($query, ['id']));
+
+        static::assertTrue($this->em->contains($managed));
+        static::assertTrue($this->em->getUnitOfWork()->isScheduledForInsert($pending));
+    }
+
+    public function testNullBatchSizeNeverClearsTheEntityManager(): void
+    {
+        $managed = $this->em->find(Entity::class, 1);
+        static::assertNotNull($managed);
+
+        $query = $this->em->createQuery('SELECT e FROM '.Entity::class.' e');
+        iterator_to_array(new DoctrineORMQuerySourceIterator($query, ['id'], 'r', null));
+
+        static::assertTrue($this->em->contains($managed));
+    }
+
+    public function testInvalidBatchSize(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new DoctrineORMQuerySourceIterator($this->em->createQuery('SELECT e FROM '.Entity::class.' e'), ['id'], 'r', 0);
     }
 
     private function createConnection(): Connection

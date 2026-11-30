@@ -75,9 +75,12 @@ final class DoctrineODMQuerySourceIteratorTest extends TestCase
         $batchSize = 2;
         $iterator = new DoctrineODMQuerySourceIterator($query, ['id'], 'r', $batchSize);
 
+        // start with an empty unit of work, setUp() left the created objects in it
+        $this->dm->clear();
+
         foreach ($iterator as $i => $item) {
             // @phpstan-ignore-next-line method.internal
-            static::assertSame(0 === $i % $batchSize ? 0 : $i, $this->dm->getUnitOfWork()->size());
+            static::assertSame($i > 0 && 0 === $i % $batchSize ? 0 : $i + 1, $this->dm->getUnitOfWork()->size());
         }
     }
 
