@@ -76,6 +76,25 @@ final class XmlSourceIteratorTest extends TestCase
         static::assertSame(3, $i);
     }
 
+    public function testValidCanBeCalledAgainAtTheEnd(): void
+    {
+        $iterator = new XmlSourceIterator($this->filename);
+
+        static::assertCount(3, iterator_to_array($iterator));
+        static::assertFalse($iterator->valid());
+        static::assertFalse($iterator->valid());
+    }
+
+    public function testRewindBeforeTheEnd(): void
+    {
+        $iterator = new XmlSourceIterator($this->filename);
+
+        $iterator->rewind();
+        static::assertTrue($iterator->valid());
+
+        static::assertCount(3, iterator_to_array($iterator));
+    }
+
     public function testCustomTagNames(): void
     {
         $iterator = new XmlSourceIterator($this->filenameCustomTagNames, 'channel', 'item');
