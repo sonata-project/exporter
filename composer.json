@@ -55,7 +55,11 @@
         "symfony/config": "<5.4"
     },
     "suggest": {
+        "doctrine/dbal": "To be able to export the result of an SQL query",
+        "doctrine/mongodb-odm": "To be able to export from MongoDB documents",
+        "doctrine/orm": "To be able to export from database entities",
         "phpoffice/phpspreadsheet": "To be able to export the data in XLSX",
+        "symfony/http-foundation": "To be able to stream an export as HTTP response with the Exporter",
         "symfony/property-access": "To be able to export from database entities",
         "symfony/routing": "To be able to export the routes of a Symfony app"
     },
