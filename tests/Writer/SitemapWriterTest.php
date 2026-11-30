@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Sonata\Exporter\Tests\Writer;
 
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
 use Sonata\Exporter\Writer\SitemapWriter;
 
@@ -53,7 +54,7 @@ final class SitemapWriterTest extends TestCase
 
     public function testSimpleWrite(): void
     {
-        $writer = new SitemapWriter($this->folder);
+        $writer = new SitemapWriter($this->folder, baseUrl: 'https://sonata-project.org/sitemaps');
         $writer->open();
         $writer->write([
             'url' => 'https://sonata-project.org/bundle/',
@@ -136,7 +137,7 @@ final class SitemapWriterTest extends TestCase
 
     public function testLimitSize(): void
     {
-        $writer = new SitemapWriter($this->folder);
+        $writer = new SitemapWriter($this->folder, baseUrl: 'https://sonata-project.org');
         $writer->open();
 
         for ($i = 0; $i <= SitemapWriter::LIMIT_SIZE / 8196; ++$i) {
@@ -169,7 +170,7 @@ final class SitemapWriterTest extends TestCase
 
     public function testLimitUrl(): void
     {
-        $writer = new SitemapWriter($this->folder);
+        $writer = new SitemapWriter($this->folder, baseUrl: 'https://sonata-project.org');
         $writer->open();
 
         for ($i = 1; $i <= SitemapWriter::LIMIT_URL + 1; ++$i) {
@@ -206,6 +207,65 @@ final class SitemapWriterTest extends TestCase
         static::assertNotNull($file2Children);
         static::assertCount(SitemapWriter::LIMIT_URL, $file1Children);
         static::assertCount(1, iterator_to_array($file2Children));
+    }
+
+    public function testAutoIndexListsTheSitemapParts(): void
+    {
+        $writer = new SitemapWriter($this->folder, baseUrl: 'https://sonata-project.org/sitemaps/');
+        $writer->open();
+        $writer->write(['url' => 'https://sonata-project.org/bundle/']);
+        $writer->close();
+
+        $index = file_get_contents($this->folder.'/sitemap.xml');
+        static::assertIsString($index);
+
+        $xml = new \SimpleXMLElement($index);
+        static::assertCount(1, $xml->sitemap);
+        static::assertSame('https://sonata-project.org/sitemaps/sitemap_00001.xml', (string) $xml->sitemap[0]->loc);
+    }
+
+    public function testAutoIndexOfAGroup(): void
+    {
+        $writer = new SitemapWriter($this->folder, 'news', [], true, 'https://sonata-project.org');
+        $writer->open();
+        $writer->write(['url' => 'https://sonata-project.org/news/']);
+        $writer->close();
+
+        static::assertSame([
+            $this->folder.'/sitemap_news.xml',
+            $this->folder.'/sitemap_news_00001.xml',
+        ], $this->getFiles());
+
+        $index = file_get_contents($this->folder.'/sitemap_news.xml');
+        static::assertIsString($index);
+
+        $xml = new \SimpleXMLElement($index);
+        static::assertCount(1, $xml->sitemap);
+        static::assertSame('https://sonata-project.org/sitemap_news_00001.xml', (string) $xml->sitemap[0]->loc);
+    }
+
+    /**
+     * NEXT_MAJOR: Expect an exception instead.
+     */
+    #[IgnoreDeprecations]
+    public function testAutoIndexWithoutBaseUrlIsDeprecated(): void
+    {
+        $writer = new SitemapWriter($this->folder);
+        $writer->open();
+        $writer->write(['url' => 'https://sonata-project.org/bundle/']);
+
+        $this->expectUserDeprecationMessage(\sprintf(
+            'Generating the sitemap index without passing a base URL to "%s::__construct()" is deprecated'
+            .' since sonata-project/exporter 3.x and will throw an exception in version 4.0.'
+            .' Pass the public URL of the sitemap folder or disable the auto index.',
+            SitemapWriter::class
+        ));
+
+        $writer->close();
+
+        $index = file_get_contents($this->folder.'/sitemap.xml');
+        static::assertIsString($index);
+        static::assertStringContainsString('<loc>/sitemap_00001.xml</loc>', $index);
     }
 
     /**
