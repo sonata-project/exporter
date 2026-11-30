@@ -56,6 +56,7 @@ final class JsonWriter implements TypedWriterInterface
         }
 
         $this->file = $file;
+        $this->position = 0;
         fwrite($this->file, '[');
     }
 

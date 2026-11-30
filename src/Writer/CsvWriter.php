@@ -66,6 +66,7 @@ final class CsvWriter implements TypedWriterInterface
             throw new \Exception(\sprintf('Cannot open file %s.', $this->filename));
         }
         $this->file = $file;
+        $this->position = 0;
 
         if ("\n" !== $this->terminate) {
             stream_filter_register('filterTerminate', CsvWriterTerminate::class);

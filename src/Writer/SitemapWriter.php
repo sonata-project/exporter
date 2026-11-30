@@ -339,6 +339,7 @@ final class SitemapWriter implements WriterInterface
     {
         fwrite($this->getBuffer(), '</urlset>');
         fclose($this->getBuffer());
+        $this->buffer = null;
     }
 
     /**

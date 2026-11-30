@@ -60,6 +60,7 @@ final class XmlExcelWriter implements WriterInterface
         }
 
         $this->file = $file;
+        $this->position = 0;
         fwrite($this->file, $this->header);
     }
 

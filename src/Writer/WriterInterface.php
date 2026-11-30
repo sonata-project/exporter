@@ -15,6 +15,10 @@ namespace Sonata\Exporter\Writer;
 
 use Sonata\Exporter\Exception\SonataExporterException;
 
+/**
+ * A writer can be used for several exports, one after the other: open() starts a new
+ * export and resets the state of the previous one, close() finishes it.
+ */
 interface WriterInterface
 {
     /**

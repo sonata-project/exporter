@@ -71,6 +71,7 @@ final class XlsxWriter implements TypedWriterInterface
         $this->spreadsheet = new Spreadsheet();
 
         $this->worksheet = $this->spreadsheet->getActiveSheet();
+        $this->position = 1;
     }
 
     /**
@@ -85,6 +86,11 @@ final class XlsxWriter implements TypedWriterInterface
 
         $excelWriter = IOFactory::createWriter($this->getSpreadsheet(), 'Xlsx');
         $excelWriter->save($this->filename);
+
+        // Free the memory of the workbook, the writer may be a long-living shared service
+        $this->getSpreadsheet()->disconnectWorksheets();
+        $this->spreadsheet = null;
+        $this->worksheet = null;
     }
 
     public function write(array $data): void
