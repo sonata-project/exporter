@@ -151,7 +151,7 @@ abstract class AbstractPropertySourceIterator implements \Iterator
     }
 
     /**
-     * @return string An ISO8601 duration
+     * @return string An ISO8601 duration, with a leading "-" for a negative interval
      */
     private function getDuration(\DateInterval $interval): string
     {
@@ -173,6 +173,6 @@ abstract class AbstractPropertySourceIterator implements \Iterator
             return 'P0Y';
         }
 
-        return 'P'.$datePart.('' !== $timePart ? 'T'.$timePart : '');
+        return (1 === $interval->invert ? '-' : '').'P'.$datePart.('' !== $timePart ? 'T'.$timePart : '');
     }
 }
