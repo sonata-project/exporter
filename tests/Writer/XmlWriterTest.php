@@ -75,4 +75,42 @@ final class XmlWriterTest extends TestCase
 
         static::assertSame($expected, file_get_contents($this->filename));
     }
+
+    public function testKeysAreTurnedIntoValidElementNames(): void
+    {
+        $writer = new XmlWriter($this->filename);
+        $writer->open();
+        $writer->write(['Created At' => '2026-01-01', 'prénom' => 'Zoé', '1st' => 'a', 0 => 'b', 'id' => '1']);
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($content);
+
+        static::assertSame([
+            'Created_At' => '2026-01-01',
+            'prénom' => 'Zoé',
+            '_1st' => 'a',
+            '_0' => 'b',
+            'id' => '1',
+        ], array_map(strval(...), iterator_to_array($xml->data->children(), true)));
+    }
+
+    public function testCdataEndInAValueIsKept(): void
+    {
+        $writer = new XmlWriter($this->filename);
+        $writer->open();
+        $writer->write(['code' => 'if (a[b[0]]>1) {}']);
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($content);
+
+        static::assertSame('if (a[b[0]]>1) {}', (string) $xml->data->code);
+    }
 }

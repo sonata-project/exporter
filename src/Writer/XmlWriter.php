@@ -74,7 +74,7 @@ final class XmlWriter implements TypedWriterInterface
         fwrite($this->getFile(), \sprintf("<%s>\n", $this->childElement));
 
         foreach ($data as $k => $v) {
-            $this->generateNode($k, $v);
+            $this->generateNode(self::elementName((string) $k), $v);
         }
 
         fwrite($this->getFile(), \sprintf("</%s>\n", $this->childElement));
@@ -89,10 +89,28 @@ final class XmlWriter implements TypedWriterInterface
             throw new RuntimeException('Not implemented');
         }
         if (\is_scalar($value) || null === $value) {
-            fwrite($this->getFile(), \sprintf("<%s><![CDATA[%s]]></%s>\n", $name, (string) $value, $name));
+            // "]]>" would end the CDATA section, split it into two sections
+            $value = str_replace(']]>', ']]]]><![CDATA[>', (string) $value);
+
+            fwrite($this->getFile(), \sprintf("<%s><![CDATA[%s]]></%s>\n", $name, $value, $name));
         } else {
             throw new InvalidDataFormatException('Invalid data');
         }
+    }
+
+    /**
+     * Turns a key of the data into a valid XML element name, e.g. "Created At" into "Created_At"
+     * and 0 into "_0". Valid names, including names with non-ASCII letters, are not changed.
+     */
+    private static function elementName(string $key): string
+    {
+        $name = preg_replace('/[^\p{L}\p{N}_.-]/u', '_', $key) ?? '';
+
+        if (1 !== preg_match('/^[\p{L}_]/u', $name)) {
+            $name = '_'.$name;
+        }
+
+        return $name;
     }
 
     /**
