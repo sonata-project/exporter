@@ -15,6 +15,10 @@ namespace Sonata\Exporter\Writer;
 
 /**
  * Filter CSV output to replace the default terminator while supporting active streams.
+ *
+ * NEXT_MAJOR: Remove this class.
+ *
+ * @deprecated since sonata-project/exporter 3.x, to be removed in 4.0. Use the $eol argument of fputcsv() instead.
  */
 final class CsvWriterTerminate extends \php_user_filter
 {
