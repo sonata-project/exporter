@@ -64,4 +64,21 @@ final class ConfigurationTest extends TestCase
             ],
         ]);
     }
+
+    public function testDefaultWritersOfALaterFileReplaceTheEarlierOnes(): void
+    {
+        $this->assertProcessedConfigurationEquals([
+            ['exporter' => ['default_writers' => ['csv', 'json']]],
+            ['exporter' => ['default_writers' => ['xml']]],
+        ], [
+            'exporter' => ['default_writers' => ['xml']],
+        ], 'exporter.default_writers');
+    }
+
+    public function testUnknownDefaultWriterIsRejected(): void
+    {
+        $this->assertConfigurationIsInvalid([
+            ['exporter' => ['default_writers' => ['csv', 'pdf']]],
+        ], 'The value "pdf" is not allowed for path "sonata_exporter.exporter.default_writers.1"');
+    }
 }
