@@ -70,8 +70,11 @@ final class DoctrineDBALConnectionSourceIterator implements \Iterator
 
     public function rewind(): void
     {
+        $this->result?->free();
         $this->result = $this->connection->executeQuery($this->query, $this->parameters);
 
-        $this->next();
+        // the first row has the key 0, like in every other iterator
+        $this->position = 0;
+        $this->current = $this->result->fetchAssociative();
     }
 }
