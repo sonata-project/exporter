@@ -20,6 +20,11 @@ namespace Sonata\Exporter\Source;
  */
 final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
 {
+    /**
+     * Whether the parser is inside a <Data> element, only its content is a value.
+     */
+    private bool $inData = false;
+
     public function __construct(string $filename, bool $hasHeaders = true)
     {
         parent::__construct($filename, $hasHeaders);
@@ -37,6 +42,11 @@ final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
             case 'Cell':
                 // set empty values when opening Cell tag
                 $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] = '';
+
+                break;
+            case 'ss:Data':
+            case 'Data':
+                $this->inData = true;
 
                 break;
         }
@@ -57,11 +67,21 @@ final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
                 $this->currentColumnIndex++;
 
                 break;
+            case 'ss:Data':
+            case 'Data':
+                $this->inData = false;
+
+                break;
         }
     }
 
     public function tagContent(\XMLParser $parser, string $data): void
     {
+        // ignore the whitespace between the elements of an indented file
+        if (!$this->inData || !isset($this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex])) {
+            return;
+        }
+
         $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] .= $data;
     }
 }

@@ -185,12 +185,13 @@ abstract class AbstractXmlSourceIterator implements \Iterator
     {
         $this->currentRow = array_shift($this->bufferedRow);
         if (\is_array($this->currentRow)) {
+            // the XML parser already decoded the entities, decoding again would change values like "&amp;"
             $datas = [];
             foreach ($this->currentRow as $key => $value) {
                 if ($this->hasHeaders) {
-                    $datas[$this->columns[$key]] = html_entity_decode($value);
+                    $datas[$this->columns[$key]] = $value;
                 } else {
-                    $datas[$key] = html_entity_decode($value);
+                    $datas[$key] = $value;
                 }
             }
             $this->currentRow = $datas;
