@@ -35,6 +35,8 @@ final class XlsxWriter implements TypedWriterInterface
 
     private int $position;
 
+    private ColumnMapper $columnMapper;
+
     /**
      * @throws \LogicException
      * @throws \InvalidArgumentException
@@ -54,6 +56,7 @@ final class XlsxWriter implements TypedWriterInterface
 
         $this->filename = $filename;
         $this->position = 1;
+        $this->columnMapper = new ColumnMapper();
     }
 
     public function getDefaultMimeType(): string
@@ -71,6 +74,7 @@ final class XlsxWriter implements TypedWriterInterface
         $this->spreadsheet = new Spreadsheet();
 
         $this->worksheet = $this->spreadsheet->getActiveSheet();
+        $this->columnMapper->reset();
     }
 
     /**
@@ -89,6 +93,8 @@ final class XlsxWriter implements TypedWriterInterface
 
     public function write(array $data): void
     {
+        $data = $this->columnMapper->map($data);
+
         if (1 === $this->position && $this->showHeaders) {
             $this->addHeaders($data);
 

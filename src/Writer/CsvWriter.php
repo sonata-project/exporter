@@ -30,6 +30,8 @@ final class CsvWriter implements TypedWriterInterface
 
     private int $position;
 
+    private ColumnMapper $columnMapper;
+
     /**
      * @throws \RuntimeException
      */
@@ -43,6 +45,7 @@ final class CsvWriter implements TypedWriterInterface
         private string $terminate = "\n",
     ) {
         $this->position = 0;
+        $this->columnMapper = new ColumnMapper();
 
         if (is_file($filename)) {
             throw new \RuntimeException(\sprintf('The file %s already exist', $filename));
@@ -66,6 +69,7 @@ final class CsvWriter implements TypedWriterInterface
             throw new \Exception(\sprintf('Cannot open file %s.', $this->filename));
         }
         $this->file = $file;
+        $this->columnMapper->reset();
 
         if ("\n" !== $this->terminate) {
             stream_filter_register('filterTerminate', CsvWriterTerminate::class);
@@ -83,6 +87,8 @@ final class CsvWriter implements TypedWriterInterface
 
     public function write(array $data): void
     {
+        $data = $this->columnMapper->map($data);
+
         if (0 === $this->position && $this->showHeaders) {
             fputcsv($this->getFile(), array_keys($data), $this->delimiter, $this->enclosure, $this->escape);
 
