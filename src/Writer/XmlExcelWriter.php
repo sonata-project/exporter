@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Sonata\Exporter\Writer;
 
+use Sonata\Exporter\Exception\InvalidDataFormatException;
+
 /**
  * Generate a Xml Excel file.
  *
@@ -38,7 +40,8 @@ final class XmlExcelWriter implements WriterInterface
      * @param mixed $columnsType Define cells type to use
      *                           If string: force all cells to the given type. e.g: 'Number'
      *                           If array: force only given cells. e.g: array('ean'=>'String', 'price'=>'Number')
-     *                           If null: will guess the type. 'Number' if value is numeric, 'String' otherwise
+     *                           If null: will guess the type. 'Number' for integers, floats and numeric strings,
+     *                           'Boolean' for booleans, 'String' otherwise
      *
      * @throws \RuntimeException
      */
@@ -84,20 +87,21 @@ final class XmlExcelWriter implements WriterInterface
     /**
      * Prepare and return XML string for MS Excel XML from array.
      *
-     * @param string[] $fields
+     * @param array<mixed> $fields
      */
     private function getXmlString(array $fields = []): string
     {
         $xmlData = [];
         $xmlData[] = '<Row>';
         foreach ($fields as $key => $value) {
-            $value = htmlspecialchars($value);
-
-            $value = str_replace(["\r\n", "\r", "\n"], '&#10;', $value);
             $dataType = 'String';
             if (0 !== $this->position || !$this->showHeaders) {
                 $dataType = $this->getDataType((string) $key, $value);
             }
+
+            $value = htmlspecialchars(self::toString($value));
+            $value = str_replace(["\r\n", "\r", "\n"], '&#10;', $value);
+
             $xmlData[] = '<Cell><Data ss:Type="'.$dataType.'">'.$value.'</Data></Cell>';
         }
         $xmlData[] = '</Row>';
@@ -105,7 +109,7 @@ final class XmlExcelWriter implements WriterInterface
         return implode('', $xmlData);
     }
 
-    private function getDataType(string $key, string $value): string
+    private function getDataType(string $key, mixed $value): string
     {
         $dataType = null;
         if (null !== $this->columnsType) {
@@ -117,16 +121,24 @@ final class XmlExcelWriter implements WriterInterface
                 }
             }
         }
-        if (null === $dataType) {
-            // guess the type
-            if (is_numeric($value)) {
-                $dataType = 'Number';
-            } else {
-                $dataType = 'String';
-            }
-        }
+        // guess the type
+        $dataType ??= match (true) {
+            \is_bool($value) => 'Boolean',
+            \is_int($value), \is_float($value), \is_string($value) && is_numeric($value) => 'Number',
+            default => 'String',
+        };
 
         return $dataType;
+    }
+
+    private static function toString(mixed $value): string
+    {
+        return match (true) {
+            null === $value => '',
+            \is_bool($value) => $value ? '1' : '0',
+            \is_scalar($value), $value instanceof \Stringable => (string) $value,
+            default => throw new InvalidDataFormatException(\sprintf('An Excel XML value must be a scalar, %s given.', get_debug_type($value))),
+        };
     }
 
     /**
