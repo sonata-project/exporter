@@ -30,6 +30,8 @@ final class XmlExcelWriter implements WriterInterface
 
     private int $position = 0;
 
+    private ColumnMapper $columnMapper;
+
     private string $header = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:x2="http://schemas.microsoft.com/office/excel/2003/xml" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:html="http://www.w3.org/TR/REC-html40" xmlns:c="urn:schemas-microsoft-com:office:component:spreadsheet"><OfficeDocumentSettings xmlns="urn:schemas-microsoft-com:office:office"></OfficeDocumentSettings><ExcelWorkbook xmlns="urn:schemas-microsoft-com:office:excel"></ExcelWorkbook><Worksheet ss:Name="Sheet 1"><Table>';
 
     private string $footer = '</Table></Worksheet></Workbook>';
@@ -47,6 +49,8 @@ final class XmlExcelWriter implements WriterInterface
         private bool $showHeaders = true,
         private mixed $columnsType = null,
     ) {
+        $this->columnMapper = new ColumnMapper();
+
         if (is_file($filename)) {
             throw new \RuntimeException(\sprintf('The file %s already exist', $filename));
         }
@@ -60,11 +64,14 @@ final class XmlExcelWriter implements WriterInterface
         }
 
         $this->file = $file;
+        $this->columnMapper->reset();
         fwrite($this->file, $this->header);
     }
 
     public function write(array $data): void
     {
+        $data = $this->columnMapper->map($data, '');
+
         if (0 === $this->position && $this->showHeaders) {
             $header = array_keys($data);
             fwrite($this->getFile(), $this->getXmlString($header));
