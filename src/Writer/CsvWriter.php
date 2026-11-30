@@ -31,7 +31,11 @@ final class CsvWriter implements TypedWriterInterface
     private int $position;
 
     /**
+     * @param string $escape One character, or an empty string to disable the escape character
+     *                       and write RFC 4180 compliant CSV
+     *
      * @throws \RuntimeException
+     * @throws InvalidDataFormatException
      */
     public function __construct(
         private string $filename,
@@ -43,6 +47,15 @@ final class CsvWriter implements TypedWriterInterface
         private string $terminate = "\n",
     ) {
         $this->position = 0;
+
+        if (1 !== \strlen($delimiter) || 1 !== \strlen($enclosure) || \strlen($escape) > 1) {
+            throw new InvalidDataFormatException(<<<'EXCEPTION'
+                Context: creating a CSV writer
+                Problem: the delimiter or the enclosure is not exactly one character,
+                or the escape character is longer than one character
+                Solution: pick one character, or an empty escape character to disable escaping
+                EXCEPTION);
+        }
 
         if (is_file($filename)) {
             throw new \RuntimeException(\sprintf('The file %s already exist', $filename));
@@ -89,21 +102,10 @@ final class CsvWriter implements TypedWriterInterface
             ++$this->position;
         }
 
-        if (1 !== \strlen($this->delimiter)
-            || 1 !== \strlen($this->enclosure)
-            || 1 !== \strlen($this->escape)) {
-            throw new InvalidDataFormatException(<<<'EXCEPTION'
-                Context: trying to write CSV data
-                Problem: delimiter, enclosure or escape character is actually a
-                string longer than just one character
-                Solution: pick an actual character
-                EXCEPTION);
-        }
-
         $result = @fputcsv($this->getFile(), $data, $this->delimiter, $this->enclosure, $this->escape);
 
         if (false === $result) {
-            throw new InvalidDataFormatException();
+            throw new InvalidDataFormatException('Could not write the CSV row.');
         }
 
         ++$this->position;

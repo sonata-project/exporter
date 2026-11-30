@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sonata\Exporter\Tests\Bridge\Symfony\DependencyInjection;
 
 use Matthias\SymfonyConfigTest\PhpUnit\ConfigurationTestCaseTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sonata\Exporter\Bridge\Symfony\DependencyInjection\Configuration;
 
@@ -63,5 +64,33 @@ final class ConfigurationTest extends TestCase
                 ],
             ],
         ]);
+    }
+
+    public function testEmptyCsvEscapeIsAllowed(): void
+    {
+        $this->assertProcessedConfigurationEquals([
+            ['writers' => ['csv' => ['escape' => '']]],
+        ], [
+            'writers' => ['csv' => ['escape' => '']],
+        ], 'writers.csv.escape');
+    }
+
+    #[DataProvider('provideInvalidCsvCharacterIsRejectedCases')]
+    public function testInvalidCsvCharacterIsRejected(string $option, string $value): void
+    {
+        $this->assertConfigurationIsInvalid([
+            ['writers' => ['csv' => [$option => $value]]],
+        ], \sprintf('Invalid configuration for path "sonata_exporter.writers.csv.%s"', $option));
+    }
+
+    /**
+     * @return iterable<array{string, string}>
+     */
+    public static function provideInvalidCsvCharacterIsRejectedCases(): iterable
+    {
+        yield ['delimiter', ';;'];
+        yield ['delimiter', ''];
+        yield ['enclosure', ''];
+        yield ['escape', '\\\\'];
     }
 }
