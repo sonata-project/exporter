@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Sonata\Exporter\Writer;
 
+use Sonata\Exporter\Exception\InvalidDataFormatException;
+
 /**
  * @author Thomas Rabaix <thomas.rabaix@sonata-project.org>
  */
@@ -73,7 +75,7 @@ final class XlsWriter implements TypedWriterInterface
 
         fwrite($this->getFile(), '<tr>');
         foreach ($data as $value) {
-            fwrite($this->getFile(), \sprintf('<td>%s</td>', $value));
+            fwrite($this->getFile(), \sprintf('<td>%s</td>', self::escape($value)));
         }
         fwrite($this->getFile(), '</tr>');
 
@@ -92,11 +94,27 @@ final class XlsWriter implements TypedWriterInterface
         if ($this->showHeaders) {
             fwrite($this->getFile(), '<tr>');
             foreach ($data as $header => $value) {
-                fwrite($this->getFile(), \sprintf('<th>%s</th>', (string) $header));
+                fwrite($this->getFile(), \sprintf('<th>%s</th>', self::escape($header)));
             }
             fwrite($this->getFile(), '</tr>');
             ++$this->position;
         }
+    }
+
+    /**
+     * Escapes a value for the content of an HTML table cell, e.g. "&" and "<".
+     */
+    private static function escape(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        if (!\is_scalar($value) && !$value instanceof \Stringable) {
+            throw new InvalidDataFormatException(\sprintf('An XLS value must be a scalar, %s given.', get_debug_type($value)));
+        }
+
+        return htmlspecialchars((string) $value, \ENT_NOQUOTES | \ENT_SUBSTITUTE, 'UTF-8');
     }
 
     /**

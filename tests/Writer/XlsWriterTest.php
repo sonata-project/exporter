@@ -66,4 +66,31 @@ final class XlsWriterTest extends TestCase
         static::assertIsString($content);
         static::assertSame($expected, trim($content));
     }
+
+    public function testSpecialCharactersAreEscaped(): void
+    {
+        $writer = new XlsWriter($this->filename);
+        $writer->open();
+
+        $writer->write(['name' => 'Fish & Chips', 'a<b' => '<b>bold</b>']);
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+        static::assertStringContainsString('<tr><th>name</th><th>a&lt;b</th></tr>', $content);
+        static::assertStringContainsString('<tr><td>Fish &amp; Chips</td><td>&lt;b&gt;bold&lt;/b&gt;</td></tr>', $content);
+    }
+
+    public function testScalarValues(): void
+    {
+        $writer = new XlsWriter($this->filename, false);
+        $writer->open();
+
+        $writer->write(['int' => 1, 'float' => 1.5, 'true' => true, 'false' => false, 'null' => null]);
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+        static::assertStringContainsString('<tr><td>1</td><td>1.5</td><td>1</td><td></td><td></td></tr>', $content);
+    }
 }
