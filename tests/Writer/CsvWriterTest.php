@@ -145,4 +145,35 @@ final class CsvWriterTest extends TestCase
         static::assertIsString($content);
         static::assertSame($expected, trim($content));
     }
+
+    public function testEmptyEscapeWritesRfc4180Csv(): void
+    {
+        $value = '{"msg":"say \\"hi\\""}';
+
+        $writer = new CsvWriter($this->filename, ',', '"', '');
+        $writer->open();
+        $writer->write(['payload' => $value, 'next' => 'x']);
+        $writer->close();
+
+        $file = fopen($this->filename, 'r');
+        static::assertIsResource($file);
+        fgetcsv($file, 0, ',', '"', '');
+
+        static::assertSame([$value, 'x'], fgetcsv($file, 0, ',', '"', ''));
+        fclose($file);
+    }
+
+    public function testInvalidDelimiterIsRejectedWhenTheWriterIsCreated(): void
+    {
+        $this->expectException(InvalidDataFormatException::class);
+
+        new CsvWriter($this->filename, ';;');
+    }
+
+    public function testInvalidEscapeIsRejectedWhenTheWriterIsCreated(): void
+    {
+        $this->expectException(InvalidDataFormatException::class);
+
+        new CsvWriter($this->filename, ',', '"', '\\\\');
+    }
 }
