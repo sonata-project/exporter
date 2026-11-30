@@ -36,11 +36,18 @@ Each service parameter has a configuration counterpart:
             some_format:
                 some_setting: some_value
 
+.. note::
+
+    The ``filename`` options are deprecated since sonata-project/exporter 3.x and will be removed
+    in 4.0. The exporter service streams the export into the HTTP response, which only works with
+    the default ``php://output``. A path to a file breaks the exporter service from the second
+    request on. To export into a file, create the writer yourself and use the ``Handler``.
+
 The CSV writer service
 ~~~~~~~~~~~~~~~~~~~~~~
 This service can be configured through the following parameters:
 
-* ``sonata.exporter.writer.csv.filename``: defaults to ``php://output``
+* ``sonata.exporter.writer.csv.filename``: defaults to ``php://output`` (deprecated)
 * ``sonata.exporter.writer.csv.delimiter``: defaults to ``,``
 * ``sonata.exporter.writer.csv.enclosure``: defaults to ``"``
 * ``sonata.exporter.writer.csv.escape``: defaults to ``\\``
@@ -51,14 +58,14 @@ The JSON writer service
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 Only the filename may be configured for this service:
-``sonata.exporter.writer.json.filename``: defaults to ``php://output``
+``sonata.exporter.writer.json.filename``: defaults to ``php://output`` (deprecated)
 
 The XLS writer service
 ~~~~~~~~~~~~~~~~~~~~~~~
 
 This service can be configured through the following parameters:
 
-* ``sonata.exporter.writer.xls.filename``: defaults to ``php://output``
+* ``sonata.exporter.writer.xls.filename``: defaults to ``php://output`` (deprecated)
 * ``sonata.exporter.writer.xls.show_headers``: defaults to ``true``
 
 The XLSX writer service
@@ -66,7 +73,7 @@ The XLSX writer service
 
 This service can be configured through the following parameters:
 
-* ``sonata.exporter.writer.xlsx.filename``: defaults to ``php://output``
+* ``sonata.exporter.writer.xlsx.filename``: defaults to ``php://output`` (deprecated)
 * ``sonata.exporter.writer.xlsx.show_headers``: defaults to ``true``
 * ``sonata.exporter.writer.xlsx.show_filters``: defaults to ``true``
 
@@ -75,8 +82,8 @@ The XML writer service
 
 This service can be configured through the following parameters:
 
-* ``sonata.exporter.writer.xml.filename``: defaults to ``php://output``
-* ``sonata.exporter.writer.xml.show_headers``: defaults to ``true``
+* ``sonata.exporter.writer.xml.filename``: defaults to ``php://output`` (deprecated)
+* ``sonata.exporter.writer.xml.show_headers``: defaults to ``true`` (deprecated, has no effect)
 * ``sonata.exporter.writer.xml.main_element``: defaults to ``datas``
 * ``sonata.exporter.writer.xml.child_element``: defaults to ``data``
 
