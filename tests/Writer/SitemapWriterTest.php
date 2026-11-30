@@ -208,6 +208,34 @@ final class SitemapWriterTest extends TestCase
         static::assertCount(1, iterator_to_array($file2Children));
     }
 
+    public function testValuesAreEscaped(): void
+    {
+        $writer = new SitemapWriter($this->folder, '', ['image', 'video'], false);
+        $writer->open();
+        $writer->write(['url' => 'https://sonata-project.org/search?q=export&page=2']);
+        $writer->write([
+            'url' => 'https://sonata-project.org/gallery?a=1&b=2',
+            'type' => 'image',
+            'images' => [['url' => 'https://sonata-project.org/image.jpg?w=100&h=100', 'caption' => 'Fish & Chips <3']],
+        ]);
+        $writer->write([
+            'url' => 'https://sonata-project.org/video?id=1&autoplay=0',
+            'type' => 'video',
+            'video' => ['title' => 'Tom & Jerry', 'thumbnail' => 'https://sonata-project.org/thumb.jpg?w=1&h=1'],
+        ]);
+        $writer->close();
+
+        $generatedFile = file_get_contents($this->folder.'/sitemap_00001.xml');
+        static::assertIsString($generatedFile);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($generatedFile);
+
+        static::assertSame('https://sonata-project.org/search?q=export&page=2', (string) $xml->url[0]->loc);
+        static::assertSame('Fish & Chips <3', (string) $xml->url[1]->children('image', true)->image->caption);
+        static::assertSame('Tom & Jerry', (string) $xml->url[2]->children('video', true)->video->title);
+    }
+
     /**
      * @return string[]
      */
