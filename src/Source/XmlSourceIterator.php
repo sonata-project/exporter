@@ -20,6 +20,11 @@ namespace Sonata\Exporter\Source;
  */
 final class XmlSourceIterator extends AbstractXmlSourceIterator
 {
+    /**
+     * Name of the element whose content is read at the moment.
+     */
+    private ?string $currentColumn = null;
+
     public function __construct(
         string $filename,
         private string $mainTag = 'datas',
@@ -38,9 +43,13 @@ final class XmlSourceIterator extends AbstractXmlSourceIterator
 
                 break;
             default:
-                $this->columns[$this->currentColumnIndex] ??= $name;
+                // the values are stored by element name, the order of the elements may differ between rows
+                if (!\in_array($name, $this->columns, true)) {
+                    $this->columns[] = $name;
+                }
+                $this->currentColumn = $name;
                 // set empty values when opening Cell tag
-                $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] = '';
+                $this->bufferedRow['i_'.$this->currentRowIndex][$name] = '';
 
                 break;
         }
@@ -58,7 +67,7 @@ final class XmlSourceIterator extends AbstractXmlSourceIterator
 
                 break;
             default:
-                $this->currentColumnIndex++;
+                $this->currentColumn = null;
 
                 break;
         }
@@ -66,11 +75,11 @@ final class XmlSourceIterator extends AbstractXmlSourceIterator
 
     public function tagContent(\XMLParser $parser, string $data): void
     {
-        if (isset(
+        if (null !== $this->currentColumn && isset(
             $this->bufferedRow['i_'.$this->currentRowIndex],
-            $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex]
+            $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumn]
         )) {
-            $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] .= $data;
+            $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumn] .= $data;
         }
     }
 
@@ -78,9 +87,12 @@ final class XmlSourceIterator extends AbstractXmlSourceIterator
     {
         $this->currentRow = array_shift($this->bufferedRow);
         if (\is_array($this->currentRow)) {
+            // same column order for every row: the order in which the elements appeared first
             $datas = [];
-            foreach ($this->currentRow as $key => $value) {
-                $datas[$this->columns[$key]] = $value;
+            foreach ($this->columns as $column) {
+                if (\array_key_exists($column, $this->currentRow)) {
+                    $datas[$column] = $this->currentRow[$column];
+                }
             }
             $this->currentRow = $datas;
         }

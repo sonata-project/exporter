@@ -57,6 +57,21 @@ final class XmlSourceIteratorTest extends TestCase
         static::assertSame(3, $i);
     }
 
+    public function testValuesAreMappedByElementName(): void
+    {
+        $filename = 'source_xml_element_order.xml';
+        $this->createXmlFile($filename, '<?xml version="1.0" ?><datas><data><a>1</a><b>2</b></data><data><b>20</b><a>10</a><c>30</c></data></datas>');
+
+        try {
+            static::assertSame([
+                ['a' => '1', 'b' => '2'],
+                ['a' => '10', 'b' => '20', 'c' => '30'],
+            ], iterator_to_array(new XmlSourceIterator($filename), false));
+        } finally {
+            unlink($filename);
+        }
+    }
+
     public function testRewind(): void
     {
         $iterator = new XmlSourceIterator($this->filename);
