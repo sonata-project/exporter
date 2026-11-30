@@ -61,13 +61,9 @@ final class ExporterTest extends TestCase
         $source = new ArraySourceIterator([
             ['foo' => 'bar'],
         ]);
-        $writer = $this->createMock(TypedWriterInterface::class);
-        $writer->expects(static::any())
-            ->method('getFormat')
-            ->willReturn('made-up');
-        $writer->expects(static::any())
-            ->method('getDefaultMimeType')
-            ->willReturn('application/made-up');
+        $writer = static::createStub(TypedWriterInterface::class);
+        $writer->method('getFormat')->willReturn('made-up');
+        $writer->method('getDefaultMimeType')->willReturn('application/made-up');
 
         $exporter = new Exporter([
             new CsvWriter('php://output', ',', '"', '\\', true, true),

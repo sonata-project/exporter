@@ -34,6 +34,8 @@ final class IteratorSourceIteratorTest extends TestCase
 
     public function testGetIterator(): void
     {
+        $this->iterator->expects(static::never())->method('current');
+
         static::assertSame($this->iterator, $this->sourceIterator->getIterator());
     }
 
