@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Sonata\Exporter\Tests\Source;
 
 use PHPUnit\Framework\TestCase;
+use Sonata\Exporter\Source\ArraySourceIterator;
 use Sonata\Exporter\Source\ChainSourceIterator;
 
 final class ChainSourceIteratorTest extends TestCase
@@ -32,5 +33,18 @@ final class ChainSourceIteratorTest extends TestCase
         $iterator = new ChainSourceIterator([]);
 
         static::assertSame([], iterator_to_array($iterator, false));
+    }
+
+    public function testItCanBeIteratedAgain(): void
+    {
+        $iterator = new ChainSourceIterator([
+            new ArraySourceIterator([['a' => 1], ['a' => 2]]),
+            new ArraySourceIterator([['a' => 3]]),
+        ]);
+
+        $expected = [['a' => 1], ['a' => 2], ['a' => 3]];
+
+        static::assertSame($expected, iterator_to_array($iterator, false));
+        static::assertSame($expected, iterator_to_array($iterator, false));
     }
 }

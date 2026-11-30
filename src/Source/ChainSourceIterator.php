@@ -96,6 +96,9 @@ final class ChainSourceIterator implements \Iterator
 
     public function rewind(): void
     {
+        // start again with the first source
+        $this->sources->rewind();
+
         if ($this->sources->valid()) {
             $current = $this->sources->current();
             \assert(null !== $current);
