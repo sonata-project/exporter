@@ -98,22 +98,19 @@ final class XlsxWriter implements TypedWriterInterface
         $column = 1;
 
         foreach ($data as $value) {
-            $dataFormat = $this->getDataFormat($value);
-            $dataValue = $this->getDataValue($value);
+            $cell = CellAddress::fromColumnAndRow($column, $this->position);
+            $dateTime = $this->getDateTime($value);
 
-            if (null !== $dataFormat) {
-                $this->getWorksheet()->getStyle(CellAddress::fromColumnAndRow($column, $this->position))
+            if ($dateTime instanceof \DateTimeInterface) {
+                // DateTime fields must be converted in order to work properly
+                $this->getWorksheet()->getStyle($cell)
                     ->getNumberFormat()
-                    ->setFormatCode($dataFormat);
+                    ->setFormatCode(\sprintf('%s hh:mm:ss', NumberFormat::FORMAT_DATE_DDMMYYYY));
+
+                $this->getWorksheet()->setCellValueExplicit($cell, Date::PHPToExcel($dateTime), DataType::TYPE_NUMERIC);
+            } else {
+                $this->getWorksheet()->setCellValueExplicit($cell, $value, $this->getDataType($value));
             }
-
-            $dataType = $this->getDataType($value);
-
-            $this->getWorksheet()->setCellValueExplicit(
-                CellAddress::fromColumnAndRow($column, $this->position),
-                $dataValue,
-                $dataType
-            );
 
             ++$column;
         }
@@ -140,7 +137,7 @@ final class XlsxWriter implements TypedWriterInterface
     }
 
     /**
-     * Get the type of the Spreadsheet cell.
+     * Get the type of the Spreadsheet cell, for values that are not a date.
      */
     private function getDataType(mixed $value): string
     {
@@ -152,10 +149,6 @@ final class XlsxWriter implements TypedWriterInterface
             return DataType::TYPE_BOOL;
         }
 
-        if ($this->getDateTime($value) instanceof \DateTimeInterface) {
-            return DataType::TYPE_NUMERIC;
-        }
-
         if (\is_string($value)) {
             return DataType::TYPE_STRING;
         }
@@ -164,42 +157,15 @@ final class XlsxWriter implements TypedWriterInterface
     }
 
     /**
-     * Get the value of the Spreadsheet cell. DateTime fields must be converted in order to work properly.
-     */
-    private function getDataValue(mixed $value): mixed
-    {
-        if (null === $value) {
-            return null;
-        }
-
-        $dateTime = $this->getDateTime($value);
-
-        if ($dateTime instanceof \DateTimeInterface) {
-            return Date::PHPToExcel($dateTime);
-        }
-
-        return $value;
-    }
-
-    /**
-     * Get the format of the spreadsheet cell.
-     */
-    private function getDataFormat(mixed $value): ?string
-    {
-        $dateTime = $this->getDateTime($value);
-
-        if ($dateTime instanceof \DateTimeInterface) {
-            return \sprintf('%s hh:mm:ss', NumberFormat::FORMAT_DATE_DDMMYYYY);
-        }
-
-        return null;
-    }
-
-    /**
-     * Check if the field is a DateTime.
+     * Check if the field is a DateTime: a DateTimeInterface object or a string in
+     * the RFC 1123 format, which is the default format of DoctrineORMQuerySourceIterator.
      */
     private function getDateTime(mixed $value): ?\DateTimeInterface
     {
+        if ($value instanceof \DateTimeInterface) {
+            return $value;
+        }
+
         if (\is_string($value)) {
             $dateTime = \DateTime::createFromFormat(\DateTimeInterface::RFC1123, $value);
 
