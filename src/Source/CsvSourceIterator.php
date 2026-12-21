@@ -85,9 +85,14 @@ final class CsvSourceIterator implements \Iterator
 
     public function rewind(): void
     {
-        $file = fopen($this->filename, 'r');
+        $file = fopen($this->filename, 'rb');
         if (false === $file) {
             throw new \Exception(\sprintf('Cannot open file %s.', $this->filename));
+        }
+
+        // A BOM before the opening quote prevents fgetcsv from recognizing the enclosure.
+        if (stream_get_meta_data($file)['seekable'] && "\xEF\xBB\xBF" !== fread($file, 3)) {
+            rewind($file);
         }
 
         $this->file = $file;
