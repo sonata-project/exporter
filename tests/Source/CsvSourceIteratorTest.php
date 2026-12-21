@@ -42,6 +42,15 @@ final class CsvSourceIteratorTest extends TestCase
         unlink($this->filename);
     }
 
+    public function testQuotedHeaderAfterUtf8Bom(): void
+    {
+        file_put_contents($this->filename, "\xEF\xBB\xBF\"last,name\",id\nDoe,1\n");
+
+        $iterator = new CsvSourceIterator($this->filename);
+
+        static::assertSame([['last,name' => 'Doe', 'id' => '1']], iterator_to_array($iterator, false));
+    }
+
     public function testHandler(): void
     {
         $iterator = new CsvSourceIterator($this->filename);
